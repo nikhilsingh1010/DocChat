@@ -44,10 +44,14 @@ cd frontend; npm install; npm run dev     # UI on :3000, proxies /api to :4000
 ```
 
 ```powershell
-cd backend; npm test                       # 44 tests: parsing, chunking, auth, privacy, versions, deletion
+cd backend; npm test                       # 54 tests: parsing, chunking, auth, privacy, versions, deletion, answers
 ```
 
 The backend tests use a separate `docchat_test` database in the same Postgres container and need no API key.
+The answer flow is tested end to end with a scripted stand-in for Claude that speaks the real streaming and
+citation protocol ([backend/test/answers.test.ts](backend/test/answers.test.ts)): grounded answers cite the
+exact table row and page, `NOT_FOUND` and uncited replies are labelled, refusals are errors, follow-ups are
+rewritten, new versions are cited instead of old ones, and deleting a document redacts answers that cited it.
 
 ## How it works
 
@@ -143,8 +147,8 @@ deleted while an answer citing it is streaming, the answer is redacted when it's
   were the better use of 48 hours.
 - **Horizontal scaling.** The worker queue already supports several workers (`SKIP LOCKED`), but files are on
   local disk; moving to object storage is the step before running more than one backend.
-- **An evaluation set.** Behaviour is covered by tests of parsing, isolation, versioning and deletion; answer
-  quality was checked by hand on the sample documents, not measured.
+- **An evaluation set.** Behaviour is covered by tests of parsing, isolation, versioning, deletion and the full
+  answer flow (with a scripted Claude). The quality of Claude's real answers hasn't been measured.
 
 ## Biggest risks
 

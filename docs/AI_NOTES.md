@@ -65,6 +65,10 @@ test caught; the threshold was lowered.
 
 ### 3. Smaller ones caught by tests or by running it
 
+- The "not found" reply streamed with a stray leading space when the `NOT_FOUND:` prefix arrived as its own
+  chunk: the space after it came in the next chunk and was passed straight through. Caught by the
+  simulated-Claude test, which streams text in small pieces the way the API does.
+
 - The retry endpoint returned 409 ("not failed") for another user's document, which confirms the document
   exists. Caught by the privacy test that tries every endpoint as a second user; it now checks ownership first
   and returns 404.
