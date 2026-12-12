@@ -159,8 +159,15 @@ chatRouter.post("/:id/messages", chatLimiter, async (req, res) => {
     let pending = "";
     let decided = false;
     let notFound = false;
+    // After the NOT_FOUND: prefix, the space before the explanation may arrive in a later chunk.
+    let skipLeadingSpace = false;
 
     const emitText = (text: string) => {
+      if (skipLeadingSpace) {
+        text = text.trimStart();
+        if (!text) return;
+        skipLeadingSpace = false;
+      }
       answer += text;
       sse("delta", { text });
     };
@@ -176,7 +183,8 @@ chatRouter.post("/:id/messages", chatLimiter, async (req, res) => {
           if (trimmed.length >= NOT_FOUND_PREFIX.length || !NOT_FOUND_PREFIX.startsWith(trimmed)) {
             decided = true;
             notFound = trimmed.startsWith(NOT_FOUND_PREFIX);
-            emitText(notFound ? trimmed.slice(NOT_FOUND_PREFIX.length).trimStart() : pending);
+            skipLeadingSpace = notFound;
+            emitText(notFound ? trimmed.slice(NOT_FOUND_PREFIX.length) : pending);
           }
         } else emitText(event.text);
       } else {
@@ -251,7 +259,7 @@ async function saveAssistant(
     );
     const message = rows[0];
     for (const c of citations) {
-      // If a cited document was deleted while we were answering, the FK insert fails;
+      // If a cited document was deleted while we were answering, nothing is inserted:
       // the delete wins and the answer is redacted.
       const { rowCount } = await tx.query(
         `INSERT INTO citations(message_id, user_id, document_id, version_id, number, document_title, version_number,
